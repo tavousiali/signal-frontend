@@ -24,7 +24,7 @@ const AIAgent = () => {
   };
 
   const getSymbolId = async (symbol: string) => {
-    const res = await fetch(`http://localhost:3000/api/stocks?symbol=${symbol}`, {
+    const res = await fetch(`${process.env.APP_URL}/api/stocks?symbol=${symbol}`, {
       cache: 'no-store',
     });
     const result = await res.json();
