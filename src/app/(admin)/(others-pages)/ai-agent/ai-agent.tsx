@@ -1,15 +1,11 @@
-"use client";
-import React, { useEffect, useState } from "react";
-import {
-  TRealLegalResponseType,
-  TRealLegalType,
-  TRealLegalRatioType,
-} from "./TRealLegalType";
-import { useSearchParams } from "next/navigation";
+'use client';
+import React, { useEffect, useState } from 'react';
+import { TRealLegalResponseType, TRealLegalType, TRealLegalRatioType } from './TRealLegalType';
+import { useSearchParams } from 'next/navigation';
 
 const AIAgent = () => {
   const searchParams = useSearchParams();
-  const symbol = searchParams.get("symbol") || "";
+  const symbol = searchParams.get('symbol') || '';
 
   const milaliToShamsiConvertor = (miladiDate: number) => {
     const date = miladiDate.toString();
@@ -18,22 +14,19 @@ const AIAgent = () => {
 
     const day = parseInt(date.slice(6, 8), 10);
     const d = new Date(year, month, day);
-    const persian = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
+    const persian = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
     }).format(d);
 
     return persian;
   };
 
   const getSymbolId = async (symbol: string) => {
-    const res = await fetch(
-      `http://localhost:3000/api/stocks?symbol=${symbol}`,
-      {
-        cache: "no-store",
-      },
-    );
+    const res = await fetch(`http://localhost:3000/api/stocks?symbol=${symbol}`, {
+      cache: 'no-store',
+    });
     const result = await res.json();
     return result.rows[0].id;
   };
@@ -57,28 +50,21 @@ const AIAgent = () => {
     realLegalArray = realLegalArray.slice(0, lastNDays);
 
     //TODO شاید لازم باشه که اگر چند وقتی این وسط سهمی بسته بود، آیا لازم است که روزهای قبل از آن حذف شود یا نه
-    realLegalArray.map(
-      (x) => (x.shamsiDate = milaliToShamsiConvertor(x.recDate)),
-    );
+    realLegalArray.map((x) => (x.shamsiDate = milaliToShamsiConvertor(x.recDate)));
     return realLegalArray;
   };
 
-  const processedRealLegalData = (
-    data: TRealLegalType[],
-  ): TRealLegalRatioType[] => {
+  const processedRealLegalData = (data: TRealLegalType[]): TRealLegalRatioType[] => {
     return data.map((item) => {
       // 1. ورود پول حقیقی
       const realMoneyInflow = item.buy_I_Value - item.sell_I_Value;
 
       // 2. سرانه خرید حقیقی
-      const avgRealBuyAmount =
-        item.buy_I_Count > 0 ? item.buy_I_Value / item.buy_I_Count : 0;
+      const avgRealBuyAmount = item.buy_I_Count > 0 ? item.buy_I_Value / item.buy_I_Count : 0;
       // 3. سرانه فروش حقیقی
-      const avgRealSellAmount =
-        item.sell_I_Count > 0 ? item.sell_I_Value / item.sell_I_Count : 0;
+      const avgRealSellAmount = item.sell_I_Count > 0 ? item.sell_I_Value / item.sell_I_Count : 0;
       // 4. قدرت خرید به فروش حقیقی
-      const realBuySellRatio =
-        avgRealSellAmount > 0 ? avgRealBuyAmount / avgRealSellAmount : 0;
+      const realBuySellRatio = avgRealSellAmount > 0 ? avgRealBuyAmount / avgRealSellAmount : 0;
 
       return {
         shamsiDate: item.shamsiDate,
@@ -328,55 +314,53 @@ const AIAgent = () => {
     //TODO: میانگین حجم یا ارزش معاملات ۳۰ روز اخیر رو هم باید بذارم تا جاهایی که میگه خروج پول شدید یا معمولی، بیشتر واضح بشه.
 
     // حالت اولیه برای استریم
-    setStatus("در حال پردازش AI ...");
-    setOllamaResult(""); // پاک کردن نتیجه قبلی در صورت وجود
+    setStatus('در حال پردازش AI ...');
+    setOllamaResult(''); // پاک کردن نتیجه قبلی در صورت وجود
 
     console.log(systemMessage);
     console.log(userMessage);
 
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: "gpt-oss:20b",
+        model: 'gpt-oss:20b',
         messages: [
-          { role: "developer", systemMessage },
-          { role: "user", content: userMessage },
+          { role: 'developer', systemMessage },
+          { role: 'user', content: userMessage },
         ],
         stream: true,
       }),
     });
 
     if (!res.ok) {
-      console.error("API error", res.statusText);
-      setStatus("خطا در پردازش"); // به‌روزرسانی وضعیت خطا
+      console.error('API error', res.statusText);
+      setStatus('خطا در پردازش'); // به‌روزرسانی وضعیت خطا
       return;
     }
 
     const reader = res.body?.getReader();
     if (!reader) {
-      setStatus("خطا در دریافت پاسخ");
+      setStatus('خطا در دریافت پاسخ');
       return;
     }
 
-    const decoder = new TextDecoder("utf-8");
-    let assistantText = "";
+    const decoder = new TextDecoder('utf-8');
+    let assistantText = '';
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
 
       const chunk = decoder.decode(value, { stream: true });
-      const lines = chunk.split("\n").filter((l) => l.trim() !== "");
+      const lines = chunk.split('\n').filter((l) => l.trim() !== '');
 
       for (const rawLine of lines) {
-        const line = rawLine.startsWith("data: ")
-          ? rawLine.slice("data: ".length)
-          : rawLine;
+        const line = rawLine.startsWith('data: ') ? rawLine.slice('data: '.length) : rawLine;
 
         try {
           const obj = JSON.parse(line);
-          const part = obj.message.content ?? "";
+          const part = obj.message.content ?? '';
           assistantText += part;
 
           // نمایش استریم شده با تبدیل Markdown به HTML
@@ -388,19 +372,19 @@ const AIAgent = () => {
     }
 
     // پایان استریم
-    setStatus(""); // پاک کردن وضعیت پردازش
+    setStatus(''); // پاک کردن وضعیت پردازش
   };
 
-  const [ollamaResult, setOllamaResult] = useState("");
-  const [status, setStatus] = useState("");
+  const [ollamaResult, setOllamaResult] = useState('');
+  const [status, setStatus] = useState('');
 
   //Run Agents
   useEffect(() => {
     async function load() {
-      setStatus("گرفتن اطلاعات سهم از سایت tsetmc ...");
+      setStatus('گرفتن اطلاعات سهم از سایت tsetmc ...');
       const symbolId = await getSymbolId(symbol);
       const data = await readRealLegalDataHistory(symbolId);
-      setStatus("پردازش اطلاعات ...");
+      setStatus('پردازش اطلاعات ...');
       const lastNDaysData = getLastNDaysData(data, 5, 20251229);
       const processedData = processedRealLegalData(lastNDaysData);
 
@@ -412,12 +396,11 @@ const AIAgent = () => {
 
   return (
     <>
-      <div className="text-black">Salam</div>
-      <div className="mx-auto w-full max-w-[630px] text-center">
-        <h3 className="mb-4 font-semibold text-gray-800 text-theme-xl dark:text-white/90 sm:text-2xl">
+      <div className='mx-auto w-full max-w-[630px] text-center'>
+        <h3 className='mb-4 font-semibold text-gray-800 text-theme-xl dark:text-white/90 sm:text-2xl'>
           بررسی معاملات حقیقی و حقوقی سهم «{symbol}»
         </h3>
-        <p className="text-sm text-gray-500 dark:text-gray-400 sm:text-base">
+        <p className='text-sm text-gray-500 dark:text-gray-400 sm:text-base'>
           {status}
           <span dangerouslySetInnerHTML={{ __html: ollamaResult }}></span>
         </p>

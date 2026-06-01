@@ -1,14 +1,14 @@
-"use client";
+'use client';
 
-import { useState, useRef, useEffect } from "react";
-import styles from "./page.module.css";
-import TextArea from "@/components/form/input/TextArea";
+import { useState, useRef, useEffect } from 'react';
+import styles from './page.module.css';
+import TextArea from '@/components/form/input/TextArea';
 
 type Message = { role: string; content: string };
 
 export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
 
   const outputRef = useRef<HTMLDivElement>(null);
@@ -23,20 +23,20 @@ export default function Chat() {
 
     // حالت اولیه
     setIsStreaming(true);
-    setMessages((prev) => [...prev, { role: "user", content: input }]);
+    setMessages((prev) => [...prev, { role: 'user', content: input }]);
 
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: "gpt-oss:20b",
-        messages: [{ role: "user", content: input }],
+        model: 'gpt-oss:20b',
+        messages: [{ role: 'user', content: input }],
         stream: true,
       }),
     });
 
     if (!res.ok) {
-      console.error("API error", res.statusText);
+      console.error('API error', res.statusText);
       setIsStreaming(false);
       return;
     }
@@ -44,8 +44,8 @@ export default function Chat() {
     const reader = res.body?.getReader();
     if (!reader) return;
 
-    const decoder = new TextDecoder("utf-8");
-    let assistantText = "";
+    const decoder = new TextDecoder('utf-8');
+    let assistantText = '';
 
     /* ------------------------------ */
     /* 2. خواندن stream              */
@@ -57,16 +57,14 @@ export default function Chat() {
       const chunk = decoder.decode(value, { stream: true });
 
       /* 2.1 جدا کردن خطوط (newline‑delimited JSON) */
-      const lines = chunk.split("\n").filter((l) => l.trim() !== "");
+      const lines = chunk.split('\n').filter((l) => l.trim() !== '');
 
       for (const rawLine of lines) {
-        const line = rawLine.startsWith("data: ")
-          ? rawLine.slice("data: ".length)
-          : rawLine;
+        const line = rawLine.startsWith('data: ') ? rawLine.slice('data: '.length) : rawLine;
 
         try {
           const obj = JSON.parse(line);
-          const part = obj.message.content ?? "";
+          const part = obj.message.content ?? '';
           assistantText += part;
 
           /* 2.2 نمایش به صورت live – تبدیل Markdown به HTML */
@@ -82,19 +80,14 @@ export default function Chat() {
     /* ------------------------------ */
     /* 3. پایان stream               */
     /* ------------------------------ */
-    setMessages((prev) => [
-      ...prev,
-      { role: "assistant", content: assistantText },
-    ]);
+    setMessages((prev) => [...prev, { role: 'assistant', content: assistantText }]);
 
     setIsStreaming(false);
-    setInput("");
+    setInput('');
   };
 
-  const handleKeyDown: React.KeyboardEventHandler<HTMLTextAreaElement> = (
-    e,
-  ) => {
-    if (e.code === "Enter" && !e.shiftKey) {
+  const handleKeyDown: React.KeyboardEventHandler<HTMLTextAreaElement> = (e) => {
+    if (e.code === 'Enter' && !e.shiftKey) {
       !isStreaming && sendMessage();
     }
   };
@@ -107,16 +100,13 @@ export default function Chat() {
   /* ------------------------------ */
   return (
     <div
-      style={{ height: "82vh", overflowY: "auto" }}
-      className="rounded-xl border border-gray-200 bg-white px-3 py-3 dark:border-gray-800 dark:bg-white/[0.03]"
+      style={{ height: '82vh', overflowY: 'auto' }}
+      className='rounded-xl border border-gray-200 bg-white px-3 py-3 dark:border-gray-800 dark:bg-white/[0.03]'
     >
       <div className={styles.chatWindow}>
         {messages.map((m, i) => (
-          <div
-            key={i}
-            className={m.role === "assistant" ? styles.assistant : styles.user}
-          >
-            <strong>{m.role === "assistant" ? "🤖" : "🧑"}:</strong>{" "}
+          <div key={i} className={m.role === 'assistant' ? styles.assistant : styles.user}>
+            <strong>{m.role === 'assistant' ? '🤖' : '🧑'}:</strong>{' '}
             {/* در اینجا می‌توانیم هم‌زمان به Markdown و HTML تبدیل کنیم */}
             <span
               dangerouslySetInnerHTML={{
@@ -138,7 +128,7 @@ export default function Chat() {
           value={input}
           onChange={(value) => setInput(value)}
           onKeyDown={handleKeyDown}
-          placeholder="با من حرف بزن"
+          placeholder='با من حرف بزن'
           ref={textareaRef}
         />
         <button
@@ -146,7 +136,7 @@ export default function Chat() {
           onClick={sendMessage}
           disabled={isStreaming}
         >
-          {isStreaming ? "درحال ارسال ..." : "ارسال"}
+          {isStreaming ? 'درحال ارسال ...' : 'ارسال'}
         </button>
       </div>
     </div>
@@ -157,40 +147,40 @@ export default function Chat() {
 /* 5. تبدیل Markdown به HTML     */
 /* ------------------------------ */
 function markdownToHtml(md: string): string {
-  console.log("🚀 ~ markdownToHtml ~ md:", md);
+  console.log('🚀 ~ markdownToHtml ~ md:', md);
   /* 1. escape HTML */
-  md = md.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  md = md.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   /* 2. بلوک‌های کد (به‌صورت ***پس از escape کردن backtick***) */
   md = md.replace(
     /`{3}(\w+)?\n([\s\S]*?)\n`{3}/g,
-    (_, lang = "", code) =>
-      `<pre class="code-block"><code${lang ? ' class="language-' + lang + '"' : ""}>${code}</code></pre>`,
+    (_, lang = '', code) =>
+      `<pre class="code-block"><code${lang ? ' class="language-' + lang + '"' : ''}>${code}</code></pre>`,
   );
 
   /* 3. سرفصل‌ها – فاصله اختیاری */
   const heads = [
-    [/^######\s*(.*)$/gm, "<h6>$1</h6>"],
-    [/^#####\s*(.*)$/gm, "<h5>$1</h5>"],
-    [/^####\s*(.*)$/gm, "<h4>$1</h4>"],
-    [/^###\s*(.*)$/gm, "<h3>$1</h3>"],
-    [/^##\s*(.*)$/gm, "<h2>$1</h2>"],
-    [/^#\s*(.*)$/gm, "<h1>$1</h1>"],
+    [/^######\s*(.*)$/gm, '<h6>$1</h6>'],
+    [/^#####\s*(.*)$/gm, '<h5>$1</h5>'],
+    [/^####\s*(.*)$/gm, '<h4>$1</h4>'],
+    [/^###\s*(.*)$/gm, '<h3>$1</h3>'],
+    [/^##\s*(.*)$/gm, '<h2>$1</h2>'],
+    [/^#\s*(.*)$/gm, '<h1>$1</h1>'],
   ];
   heads.forEach(([re, rep]) => {
     md = md.replace(re, rep);
   });
 
   /* 4. خط‌کش افقی */
-  md = md.replace(/^---$/gm, "<hr>");
+  md = md.replace(/^---$/gm, '<hr>');
 
   /* 5. بولد */
-  md = md.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  md = md.replace(/__(.+?)__/g, "<strong>$1</strong>");
+  md = md.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  md = md.replace(/__(.+?)__/g, '<strong>$1</strong>');
 
   /* 6. ایتالیک */
-  md = md.replace(/\*(.+?)\*/g, "<em>$1</em>");
-  md = md.replace(/_(.+?)_/g, "<em>$1</em>");
+  md = md.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  md = md.replace(/_(.+?)_/g, '<em>$1</em>');
 
   /* 7. لینک */
   md = md.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
@@ -198,19 +188,15 @@ function markdownToHtml(md: string): string {
   /* 8. لیست‌های ترتیب‌دار (یک <ol> برای تمام آیتم‌ها) */
   const ol = md.match(/^(\s*\d+\.\s+.*)$/gm);
   if (ol) {
-    const items = ol
-      .map((x) => `<li>${x.replace(/^\s*\d+\.\s+/, "")}</li>`)
-      .join("");
-    md = md.replace(ol.join("\n"), `<ol>${items}</ol>`);
+    const items = ol.map((x) => `<li>${x.replace(/^\s*\d+\.\s+/, '')}</li>`).join('');
+    md = md.replace(ol.join('\n'), `<ol>${items}</ol>`);
   }
 
   /* 9. لیست‌های بدون ترتیب (یک <ul> برای تمام آیتم‌ها) */
   const ul = md.match(/^(\s*[-+*]\s+.*)$/gm);
   if (ul) {
-    const items = ul
-      .map((x) => `<li>${x.replace(/^\s*[-+*]\s+/, "")}</li>`)
-      .join("");
-    md = md.replace(ul.join("\n"), `<ul>${items}</ul>`);
+    const items = ul.map((x) => `<li>${x.replace(/^\s*[-+*]\s+/, '')}</li>`).join('');
+    md = md.replace(ul.join('\n'), `<ul>${items}</ul>`);
   }
 
   // /* 10. پاراگراف‌ها (تنها خطوطی که در پیش از این تبدیل نشده‌اند) */
