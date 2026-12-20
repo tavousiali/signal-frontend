@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server";
 import { columns } from "@/lib/columns";
-
-const API_URL =
-  // "https://BrsApi.ir/Api/Tsetmc/AllSymbols.php?key=BemAdgKdifLPD8TRvwXnXtjnHgPFRvzW&type=1";
-  "https://brsapi.ir/Api/Tsetmc/Sample/Api_FreeBourseWebService.json";
-
-const REVALIDATE_TIME = 18000; // 300 دقیقه
+import apiData from "@/files/Api_FreeBourseWebService.json";
 
 function formatLargeNumber(n: number) {
   if (typeof n !== "number" || !isFinite(n)) return n;
@@ -46,42 +41,6 @@ export async function GET(req: Request) {
   const order = searchParams.get("order") || "asc";
   const filter = searchParams.get("filter")?.toLowerCase() || "";
   const symbol = searchParams.get("symbol")?.toLowerCase() || "";
-
-  let apiData: any[];
-
-  try {
-    const res = await fetch(API_URL, {
-      next: { revalidate: REVALIDATE_TIME },
-    });
-
-    if (res.status === 429) {
-      return NextResponse.json(
-        {
-          rows: [],
-          total: 0,
-          error: "RATE_LIMIT",
-          message: "محدودیت تعداد درخواست‌ها به API اعمال شده است",
-        },
-        { status: 429 },
-      );
-    }
-
-    if (!res.ok) {
-      throw new Error("API request failed");
-    }
-
-    apiData = await res.json();
-  } catch (error) {
-    return NextResponse.json(
-      {
-        rows: [],
-        total: 0,
-        error: "FETCH_ERROR",
-        message: "خطا در دریافت اطلاعات از سرور",
-      },
-      { status: 500 },
-    );
-  }
 
   let rows = apiData
     // حذف صندوق‌ها
